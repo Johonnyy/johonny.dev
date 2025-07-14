@@ -55,7 +55,7 @@
 	}
 </script>
 
-<div class="flex flex-row justify-between items-center py-12 min-h-screen w-full">
+<div class="flex flex-row justify-between items-center py-12 w-full h-full">
 	<div class="flex flex-col text-white gap-3 1/2 text-center">
 		<div class="text-4xl">I have been coding for</div>
 		<br />
