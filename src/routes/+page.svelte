@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { profile, ventures, projects, skills, timeline } from '$lib/data';
-	import Prompt from '$lib/components/Prompt.svelte';
-	import Boot from '$lib/components/Boot.svelte';
-	import ManPage from '$lib/components/ManPage.svelte';
-	import ProjectList from '$lib/components/ProjectList.svelte';
-	import Shell from '$lib/components/Shell.svelte';
+	import { profile, ventures, projects, skills, timeline } from '#lib/data.ts';
+	import Prompt from '#lib/components/Prompt.svelte';
+	import Boot from '#lib/components/Boot.svelte';
+	import ManPage from '#lib/components/ManPage.svelte';
+	import ProjectList from '#lib/components/ProjectList.svelte';
+	import Shell from '#lib/components/Shell.svelte';
 
 	const banner = `     ██╗ ██████╗ ██╗  ██╗███╗   ██╗███╗   ██╗██╗   ██╗
      ██║██╔═══██╗██║  ██║████╗  ██║████╗  ██║╚██╗ ██╔╝
@@ -44,29 +44,27 @@
 		];
 	});
 
-	let booting = false;
-	let lastLogin = '';
+	let booting = $state(false);
+	let lastLogin = $state('');
 	function bootDone() {
 		booting = false;
 		document.documentElement.classList.remove('booting');
 	}
-	let openProject: string | null = null;
-	let shell: Shell;
+	let openProject: string | null = $state(null);
+	let shell: ReturnType<typeof Shell> | undefined = $state();
 
 	// --- uptime since the first line of code ---
 	const since = new Date(profile.codingSince);
 	const firstAge = 13;
-	let up = { y: 0, d: 0, clock: '00:00:00' };
+	let up = $state({ y: 0, d: 0, clock: '00:00:00' });
 	function computeUptime() {
 		const now = new Date();
+		// Most recent anniversary of the start date, then count days and time since it.
+		const annivIn = (year: number) =>
+			new Date(year, since.getMonth(), since.getDate(), since.getHours(), since.getMinutes());
 		let y = now.getFullYear() - since.getFullYear();
-		const anniv = new Date(since);
-		anniv.setFullYear(since.getFullYear() + y);
-		if (anniv > now) {
-			y--;
-			anniv.setFullYear(anniv.getFullYear() - 1);
-		}
-		const ms = now.getTime() - anniv.getTime();
+		if (annivIn(since.getFullYear() + y) > now) y--;
+		const ms = now.getTime() - annivIn(since.getFullYear() + y).getTime();
 		const d = Math.floor(ms / 86400000);
 		const rest = Math.floor((ms % 86400000) / 1000);
 		const hh = String(Math.floor(rest / 3600)).padStart(2, '0');
@@ -79,6 +77,11 @@
 	function goto(id: string) {
 		const el = document.getElementById(id);
 		if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+	}
+
+	function jump(e: MouseEvent, id: string) {
+		e.preventDefault();
+		goto(id);
 	}
 
 	async function openP(id: string) {
@@ -105,7 +108,7 @@
 		} else if (e.key === '/' || e.key === ':') {
 			e.preventDefault();
 			goto('shell');
-			setTimeout(() => shell.focus(), 350);
+			setTimeout(() => shell?.focus(), 350);
 		}
 	}
 
@@ -125,10 +128,10 @@
 	/>
 </svelte:head>
 
-<svelte:window on:keydown={onKey} />
+<svelte:window onkeydown={onKey} />
 
 {#if booting}
-	<Boot on:done={bootDone} />
+	<Boot ondone={bootDone} />
 {/if}
 <div class="page" hidden={booting}>
 	<!-- HERO -->
@@ -160,7 +163,7 @@
 				<dd>{up.y}y {up.d}d</dd>
 				<dt>ventures</dt>
 				<dd>{ventures.map((v) => v.name.toLowerCase()).join(', ')}</dd>
-				<dd class="swatch" aria-hidden="true"><i /><i /><i /><i /><i /></dd>
+				<dd class="swatch" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></dd>
 			</dl>
 		</div>
 
@@ -170,14 +173,10 @@
 		</p>
 
 		<nav class="menu" aria-label="Sections">
-			{#each menu as [k, label]}
-				<a href="#{label}" on:click|preventDefault={() => goto(label)}
-					><span class="key">{k}</span>{label}</a
-				>
+			{#each menu as [k, label] (k)}
+				<a href="#{label}" onclick={(e) => jump(e, label)}><span class="key">{k}</span>{label}</a>
 			{/each}
-			<a href="#shell" on:click|preventDefault={() => goto('shell')}
-				><span class="key">/</span>shell</a
-			>
+			<a href="#shell" onclick={(e) => jump(e, 'shell')}><span class="key">/</span>shell</a>
 		</nav>
 	</header>
 
@@ -199,14 +198,13 @@
 				</p>
 				<p>
 					Now I run two companies alongside my classes. I bought
-					<a href="#v-freecallme" on:click|preventDefault={() => goto('v-freecallme')}>FreeCallMe</a
-					>
+					<a href="#v-freecallme" onclick={(e) => jump(e, 'v-freecallme')}>FreeCallMe</a>
 					for about $700 in May 2026 and rebuilt it solo into a calling platform with more than 26,000
 					accounts. I'm also co-founder and CTO of
-					<a href="#v-unify" on:click|preventDefault={() => goto('v-unify')}>Unify</a>, a campus app
-					live at Maryland and Edinburgh. Before both of those came
-					<a href="#v-jarggin" on:click|preventDefault={() => goto('v-jarggin')}>Jarggin</a>, and on
-					the side I run a self-hosted AI agent setup I built for myself.
+					<a href="#v-unify" onclick={(e) => jump(e, 'v-unify')}>Unify</a>, a campus app live at
+					Maryland and Edinburgh. Before both of those came
+					<a href="#v-jarggin" onclick={(e) => jump(e, 'v-jarggin')}>Jarggin</a>, and on the side I
+					run a self-hosted AI agent setup I built for myself.
 				</p>
 			</div>
 
@@ -239,7 +237,7 @@
 	<!-- VENTURES -->
 	<Prompt id="ventures" cmd="man ventures">
 		<div class="ventures">
-			{#each ventures as v, i}
+			{#each ventures as v, i (v.id)}
 				<ManPage {v} n={i + 1} />
 			{/each}
 		</div>
@@ -254,8 +252,8 @@
 	<Prompt id="stack" cmd="tree ~/stack">
 		<div class="tree">
 			<div class="glow">~/stack</div>
-			{#each treeLines as [branch, text, isGroup]}
-				<div><span class="dim">{branch}</span> <span class:grp={isGroup}>{text}</span></div>
+			{#each treeLines as [branch, text, isGroup], i (i)}
+				<div><span class="dim">{branch}</span> <span class={{ grp: isGroup }}>{text}</span></div>
 			{/each}
 			<div class="dim sum">
 				{skills.length} directories, {skills.reduce((n, s) => n + s.items.length, 0)} files
@@ -266,15 +264,15 @@
 	<!-- LOG -->
 	<Prompt id="log" cmd="git log --reverse --oneline life">
 		<ol class="gitlog">
-			{#each timeline as t, i}
+			{#each timeline as t, i (i)}
 				<li>
 					<span class="graph dim">*</span>
 					<span class="sha">{(0x7e3a1 + i * 0x2f19).toString(16)}</span>
 					<span class="when">{t.when}</span>
-					<span class="what"
-						>{#if i === timeline.length - 1}<span class="head">(HEAD -&gt; main)</span>
-						{/if}{t.what}</span
-					>
+					<span class="what">
+						{#if i === timeline.length - 1}<span class="head">(HEAD -&gt; main)</span>
+						{/if}{t.what}
+					</span>
 				</li>
 			{/each}
 		</ol>
@@ -287,16 +285,17 @@
 			<ul>
 				<li>
 					<span class="dim">github</span>
-					<a href={profile.github} target="_blank" rel="noopener">github.com/johonnyy</a>
+					<a href={profile.github} target="_blank" rel="external noopener">github.com/johonnyy</a>
 				</li>
 				{#if profile.email}<li>
-						<span class="dim">email</span> <a href="mailto:{profile.email}">{profile.email}</a>
+						<span class="dim">email</span>
+						<a href="mailto:{profile.email}" rel="external">{profile.email}</a>
 					</li>{/if}
 				{#if profile.linkedin}<li>
 						<span class="dim">linkedin</span>
-						<a href={profile.linkedin} target="_blank" rel="noopener"
-							>{profile.linkedin.replace(/^https?:\/\/(www\.)?/, '')}</a
-						>
+						<a href={profile.linkedin} target="_blank" rel="external noopener">
+							{profile.linkedin.replace(/^https?:\/\/(www\.)?/, '')}
+						</a>
 					</li>{/if}
 			</ul>
 		</div>
@@ -304,7 +303,7 @@
 
 	<!-- SHELL -->
 	<section id="shell" class="shell-wrap">
-		<Shell bind:this={shell} on:goto={(e) => goto(e.detail)} on:open={(e) => openP(e.detail)} />
+		<Shell bind:this={shell} ongoto={goto} onopen={openP} />
 	</section>
 
 	<footer class="bottom dim">

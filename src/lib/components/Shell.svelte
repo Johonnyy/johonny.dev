@@ -1,14 +1,17 @@
 <script lang="ts">
-	import { tick, createEventDispatcher } from 'svelte';
-	import { phosphor, togglePhosphor } from '$lib/theme';
-	import { profile, ventures, projects, skills } from '$lib/data';
+	import { tick } from 'svelte';
+	import { theme } from '#lib/theme.svelte.ts';
+	import { profile, ventures, projects, skills } from '#lib/data.ts';
 
-	const dispatch = createEventDispatcher<{ goto: string; open: string }>();
+	let { ongoto, onopen }: { ongoto: (id: string) => void; onopen: (id: string) => void } = $props();
 
-	type Line = { kind: 'in' | 'out' | 'err'; text: string };
-	let lines: Line[] = [{ kind: 'out', text: "type 'help' to see what this thing can do." }];
-	let value = '';
-	let history: string[] = [];
+	type Line = { id: number; kind: 'in' | 'out' | 'err'; text: string };
+	let nextId = 1;
+	let lines: Line[] = $state([
+		{ id: 0, kind: 'out', text: "type 'help' to see what this thing can do." }
+	]);
+	let value = $state('');
+	let history: string[] = $state([]);
 	let hIndex = -1;
 	let input: HTMLInputElement;
 	let log: HTMLElement;
@@ -31,12 +34,12 @@
 
 	function out(text: string | string[], kind: Line['kind'] = 'out') {
 		const arr = Array.isArray(text) ? text : [text];
-		lines = [...lines, ...arr.map((t) => ({ kind, text: t }))];
+		lines = [...lines, ...arr.map((t) => ({ id: nextId++, kind, text: t }))];
 	}
 
 	function run(raw: string) {
 		const cmd = raw.trim();
-		lines = [...lines, { kind: 'in', text: cmd }];
+		lines = [...lines, { id: nextId++, kind: 'in', text: cmd }];
 		if (!cmd) return;
 		history = [cmd, ...history].slice(0, 50);
 		const [name, ...args] = cmd.split(/\s+/);
@@ -56,17 +59,17 @@
 				break;
 			case 'about':
 			case 'cd':
-				dispatch('goto', arg && arg !== '~' ? arg : 'about');
+				ongoto(arg && arg !== '~' ? arg : 'about');
 				out(`-> ${arg && arg !== '~' ? arg : 'about'}`);
 				break;
 			case 'ventures':
 				out(ventures.map((v) => `  ${v.name.padEnd(12)} ${v.tagline}`));
-				dispatch('goto', 'ventures');
+				ongoto('ventures');
 				break;
 			case 'ls':
 			case 'projects':
 				out(projects.map((p) => `  ${p.name.padEnd(18)} ${p.lang}`));
-				dispatch('goto', 'projects');
+				ongoto('projects');
 				break;
 			case 'open':
 			case 'cat': {
@@ -81,10 +84,10 @@
 				);
 				if (v) {
 					out(`opening ${v.name}...`);
-					dispatch('goto', `v-${v.id}`);
+					ongoto(`v-${v.id}`);
 				} else if (p) {
 					out(`opening ${p.name}/ ...`);
-					dispatch('open', p.id);
+					onopen(p.id);
 				} else out(`open: ${arg}: no such file or directory`, 'err');
 				break;
 			}
@@ -93,16 +96,16 @@
 				break;
 			case 'theme':
 			case 'phosphor':
-				if (arg === 'green' || arg === 'amber') phosphor.set(arg);
-				else togglePhosphor();
-				out(`phosphor set to ${$phosphor}.`);
+				if (arg === 'green' || arg === 'amber') theme.set(arg);
+				else theme.toggle();
+				out(`phosphor set to ${theme.current}.`);
 				break;
 			case 'contact':
 				out([
 					`  github   ${profile.github}`,
 					...(profile.email ? [`  email    ${profile.email}`] : [])
 				]);
-				dispatch('goto', 'contact');
+				ongoto('contact');
 				break;
 			case 'history':
 				out(
@@ -168,18 +171,18 @@
 	}
 </script>
 
-<!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
-<div class="shell" on:click={focus}>
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+<div class="shell" onclick={focus}>
 	<div class="bar">
 		<span>tty1 — /bin/jsh</span>
 		<span class="dim">up/down: history · ctrl+l: clear</span>
 	</div>
 	<div class="log" bind:this={log} aria-live="polite">
-		{#each lines as l}
+		{#each lines as l (l.id)}
 			{#if l.kind === 'in'}
 				<div><span class="dim">johnny@umd:~$</span> {l.text}</div>
 			{:else}
-				<div class:err={l.kind === 'err'} class="o">{l.text}</div>
+				<div class={['o', { err: l.kind === 'err' }]}>{l.text}</div>
 			{/if}
 		{/each}
 		<label class="row">
@@ -188,7 +191,7 @@
 			<input
 				bind:this={input}
 				bind:value
-				on:keydown={onKey}
+				onkeydown={onKey}
 				spellcheck="false"
 				autocomplete="off"
 				autocapitalize="off"

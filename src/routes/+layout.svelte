@@ -1,32 +1,37 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import '../app.css';
-	import { phosphor, togglePhosphor } from '$lib/theme';
+	import { theme } from '#lib/theme.svelte.ts';
+
+	let { children }: { children: Snippet } = $props();
 </script>
 
 <div class="monitor">
 	<main class="screen" id="screen">
 		<div class="content">
-			<slot />
+			{@render children()}
 		</div>
 	</main>
-	<div class="overlay scanlines" aria-hidden="true" />
-	<div class="overlay vignette" aria-hidden="true" />
+	<div class="overlay scanlines" aria-hidden="true"></div>
+	<div class="overlay vignette" aria-hidden="true"></div>
 
 	<footer class="chin">
 		<span class="badge vt">JP-0713 <i>monochrome display</i></span>
 
 		<button
 			class="switch"
-			on:click={togglePhosphor}
-			aria-label="Switch phosphor color, currently {$phosphor}"
+			onclick={() => theme.toggle()}
+			aria-label="Switch phosphor color, currently {theme.current}"
 			title="Switch phosphor"
 		>
-			<span class="label vt" class:on={$phosphor === 'green'}>P1 GRN</span>
-			<span class="track"><span class="knob" class:right={$phosphor === 'amber'} /></span>
-			<span class="label vt" class:on={$phosphor === 'amber'}>P3 AMB</span>
+			<span class={['label vt', { on: theme.current === 'green' }]}>P1 GRN</span>
+			<span class="track">
+				<span class={['knob', { right: theme.current === 'amber' }]}></span>
+			</span>
+			<span class={['label vt', { on: theme.current === 'amber' }]}>P3 AMB</span>
 		</button>
 
-		<span class="power"><span class="led" />PWR</span>
+		<span class="power"><span class="led"></span>PWR</span>
 	</footer>
 </div>
 
@@ -37,7 +42,8 @@
 		display: grid;
 		grid-template-rows: 1fr auto;
 		padding: 14px 14px 0;
-		background: radial-gradient(ellipse at 50% 0%, #2a2925 0%, transparent 60%),
+		background:
+			radial-gradient(ellipse at 50% 0%, #2a2925 0%, transparent 60%),
 			repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 3px),
 			#181715;
 	}
@@ -86,7 +92,8 @@
 	}
 
 	.vignette {
-		background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.55) 100%),
+		background:
+			radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.55) 100%),
 			linear-gradient(160deg, rgba(255, 255, 255, 0.035) 0%, transparent 30%);
 	}
 

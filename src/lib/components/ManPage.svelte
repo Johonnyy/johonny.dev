@@ -1,21 +1,23 @@
 <script lang="ts">
-	import type { Venture } from '$lib/data';
-	export let v: Venture;
-	export let n: number;
+	import type { Venture } from '#lib/data.ts';
 
-	const up = v.name.toUpperCase();
+	let { v, n }: { v: Venture; n: number } = $props();
+
+	const up = $derived(v.name.toUpperCase());
 	const fmt = (x: string | number) => (typeof x === 'number' ? x.toLocaleString('en-US') : x);
-	const hasMore = !!(v.story || v.results || v.tech.length || v.bugs.length || v.upcoming);
-
-	let max = 1;
-	if (v.results) max = Math.max(...v.results.rows.map((r) => Number(r[v.results!.barCol])));
+	const hasMore = $derived(
+		!!(v.story || v.results || v.tech.length || v.bugs.length || v.upcoming)
+	);
+	const max = $derived(
+		v.results ? Math.max(...v.results.rows.map((r) => Number(r[v.results!.barCol]))) : 1
+	);
 	const BAR = 22;
 	const bar = (x: number) => {
 		const full = Math.max(1, Math.round((x / max) * BAR));
 		return '█'.repeat(full) + '░'.repeat(BAR - full);
 	};
 
-	let open = false;
+	let open = $state(false);
 </script>
 
 <article class="man" id="v-{v.id}">
@@ -36,7 +38,7 @@
 
 	{#if v.stats.length}
 		<dl class="stats">
-			{#each v.stats as s}
+			{#each v.stats as s (s.label)}
 				<div>
 					<dt class="vt glow">{s.value}</dt>
 					<dd class="dim">{s.label}</dd>
@@ -46,14 +48,14 @@
 	{/if}
 
 	<h3 class="sh">DESCRIPTION</h3>
-	{#each v.body as p}<p class="ind">{p}</p>{/each}
+	{#each v.body as p, i (i)}<p class="ind">{p}</p>{/each}
 
 	{#if hasMore}
-		<button class="more" on:click={() => (open = !open)} aria-expanded={open}>
+		<button class="more" onclick={() => (open = !open)} aria-expanded={open}>
 			[{open ? '-' : '+'}] {open ? 'collapse' : 'read the full page'}
 			<span class="dim">
 				{[
-					v.story ? v.storyTitle ?? 'HISTORY' : '',
+					v.story ? (v.storyTitle ?? 'HISTORY') : '',
 					v.results || v.extraResults ? 'RESULTS' : '',
 					v.tech.length ? 'IMPLEMENTATION' : '',
 					v.bugs.length ? 'BUGS' : ''
@@ -69,7 +71,9 @@
 			{#if v.story}
 				<h3 class="sh">{v.storyTitle ?? 'HISTORY'}</h3>
 				<ol class="ind list">
-					{#each v.story as s, i}<li><span class="num">{i + 1}.</span><span>{s}</span></li>{/each}
+					{#each v.story as s, i (i)}<li>
+							<span class="num">{i + 1}.</span><span>{s}</span>
+						</li>{/each}
 				</ol>
 			{/if}
 
@@ -81,14 +85,14 @@
 							<caption class="dim">{v.results.caption}</caption>
 							<thead>
 								<tr>
-									{#each v.results.cols as c, i}<th class:r={i > 0}>{c}</th>{/each}
-									<th class="barh" aria-hidden="true" />
+									{#each v.results.cols as c, i (c)}<th class={{ r: i > 0 }}>{c}</th>{/each}
+									<th class="barh" aria-hidden="true"></th>
 								</tr>
 							</thead>
 							<tbody>
-								{#each v.results.rows as row}
+								{#each v.results.rows as row (row[0])}
 									<tr>
-										{#each row as cell, i}<td class:r={i > 0}>{fmt(cell)}</td>{/each}
+										{#each row as cell, i (i)}<td class={{ r: i > 0 }}>{fmt(cell)}</td>{/each}
 										<td class="bar" aria-hidden="true">{bar(Number(row[v.results.barCol]))}</td>
 									</tr>
 								{/each}
@@ -99,21 +103,23 @@
 				{/if}
 				{#if v.extraResults}
 					<ul class="ind list">
-						{#each v.extraResults as r}<li><span class="num">-</span><span>{r}</span></li>{/each}
+						{#each v.extraResults as r, i (i)}<li>
+								<span class="num">-</span><span>{r}</span>
+							</li>{/each}
 					</ul>
 				{/if}
 			{/if}
 
 			{#if v.tech.length}
 				<h3 class="sh">IMPLEMENTATION</h3>
-				{#each v.tech as t}
+				{#each v.tech as t (t.title)}
 					<p class="ind"><b class="term">{t.title}.</b> {t.text}</p>
 				{/each}
 			{/if}
 
 			{#if v.bugs.length}
 				<h3 class="sh">BUGS</h3>
-				{#each v.bugs as b}
+				{#each v.bugs as b (b.title)}
 					<p class="ind"><b class="term">{b.title}</b> {b.text}</p>
 				{/each}
 			{/if}
@@ -127,15 +133,16 @@
 
 	<h3 class="sh">BUILT WITH</h3>
 	<ul class="ind stack">
-		{#each v.stack as s}<li class="item">{s}</li>{/each}
+		{#each v.stack as s (s)}<li class="item">{s}</li>{/each}
 	</ul>
 
 	<footer class="foot">
-		<span class="status"><span class="dot" />{v.status}</span>
+		<span class="status"><span class="dot"></span>{v.status}</span>
 		<span class="links">
 			<span class="dim">SEE ALSO</span>
-			{#each v.links as l}<a href={l.url} target="_blank" rel="noopener">{l.label} &#8599;</a
-				>{/each}
+			{#each v.links as l (l.url)}<a href={l.url} target="_blank" rel="external noopener">
+					{l.label} &#8599;
+				</a>{/each}
 		</span>
 	</footer>
 </article>
