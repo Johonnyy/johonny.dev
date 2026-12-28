@@ -51,7 +51,7 @@
 				out([
 					`${profile.name}. ${profile.year} at ${profile.school}.`,
 					`${profile.degree}, minor in ${profile.minor}.`,
-					'Self-taught since 13. Builds companies on the side of classes (or the other way around).'
+					'Self-taught since 13. Owner of FreeCallMe, co-founder and CTO of Unify.'
 				]);
 				break;
 			case 'about':

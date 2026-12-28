@@ -121,7 +121,7 @@
 	<title>Johnny Patino — johonny.dev</title>
 	<meta
 		name="description"
-		content="Johnny Patino: self-taught developer since 13, Computer Engineering at the University of Maryland, founder of FreeCallMe, Unify and Jarggin."
+		content="Johnny Patino: self-taught developer since 13, Computer Engineering at the University of Maryland. Owner of FreeCallMe, co-founder and CTO of Unify, founder of Jarggin."
 	/>
 </svelte:head>
 
@@ -166,7 +166,7 @@
 
 		<p class="lede">
 			Computer engineer in training. Founder by habit.<br />
-			I taught myself to code at 13 and haven't stopped shipping since.
+			Self-taught since 13. This year I bought a $700 website and grew it to 26,000+ accounts.
 		</p>
 
 		<nav class="menu" aria-label="Sections">
@@ -198,12 +198,15 @@
 					into. Somewhere in there the projects turned into companies.
 				</p>
 				<p>
-					These days I split my time between engineering classes and building
+					Now I run two companies alongside my classes. I bought
 					<a href="#v-freecallme" on:click|preventDefault={() => goto('v-freecallme')}>FreeCallMe</a
-					>,
-					<a href="#v-unify" on:click|preventDefault={() => goto('v-unify')}>Unify</a> and
-					<a href="#v-jarggin" on:click|preventDefault={() => goto('v-jarggin')}>Jarggin</a>, plus a
-					self-hosted AI agent setup I run my own life on.
+					>
+					for about $700 in May 2026 and rebuilt it solo into a calling platform with more than 26,000
+					accounts. I'm also co-founder and CTO of
+					<a href="#v-unify" on:click|preventDefault={() => goto('v-unify')}>Unify</a>, a campus app
+					live at Maryland and Edinburgh. Before both of those came
+					<a href="#v-jarggin" on:click|preventDefault={() => goto('v-jarggin')}>Jarggin</a>, and on
+					the side I run a self-hosted AI agent setup I built for myself.
 				</p>
 			</div>
 
@@ -222,6 +225,8 @@
 					<dd>{ventures.length}</dd>
 					<dt>side projects</dt>
 					<dd>{projects.length}+</dd>
+					<dt>users served</dt>
+					<dd>26,000+</dd>
 					<dt>major</dt>
 					<dd>CompE</dd>
 					<dt>minor</dt>
@@ -506,6 +511,7 @@
 	/* ---------- ventures ---------- */
 	.ventures {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 22px;
 	}
 
@@ -533,7 +539,7 @@
 	}
 	.gitlog li {
 		display: grid;
-		grid-template-columns: 2ch 6ch 5ch 1fr;
+		grid-template-columns: 2ch 6ch 6ch 1fr;
 		gap: 1.2ch;
 		padding: 4px 0;
 		position: relative;
@@ -609,7 +615,7 @@
 			display: none;
 		}
 		.gitlog li {
-			grid-template-columns: 2ch 5ch 1fr;
+			grid-template-columns: 2ch 6ch 1fr;
 		}
 		.sha {
 			display: none;

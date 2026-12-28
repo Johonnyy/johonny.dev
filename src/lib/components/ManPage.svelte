@@ -2,8 +2,20 @@
 	import type { Venture } from '$lib/data';
 	export let v: Venture;
 	export let n: number;
+
 	const up = v.name.toUpperCase();
-	const host = (u: string) => u.replace(/^https?:\/\//, '');
+	const fmt = (x: string | number) => (typeof x === 'number' ? x.toLocaleString('en-US') : x);
+	const hasMore = !!(v.story || v.results || v.tech.length || v.bugs.length || v.upcoming);
+
+	let max = 1;
+	if (v.results) max = Math.max(...v.results.rows.map((r) => Number(r[v.results!.barCol])));
+	const BAR = 22;
+	const bar = (x: number) => {
+		const full = Math.max(1, Math.round((x / max) * BAR));
+		return '█'.repeat(full) + '░'.repeat(BAR - full);
+	};
+
+	let open = false;
 </script>
 
 <article class="man" id="v-{v.id}">
@@ -19,21 +31,111 @@
 		{v.tagline}
 	</p>
 
+	<h3 class="sh">SYNOPSIS</h3>
+	<p class="ind">{v.role} <span class="dim">·</span> <span class="dim">{v.period}</span></p>
+
+	{#if v.stats.length}
+		<dl class="stats">
+			{#each v.stats as s}
+				<div>
+					<dt class="vt glow">{s.value}</dt>
+					<dd class="dim">{s.label}</dd>
+				</div>
+			{/each}
+		</dl>
+	{/if}
+
 	<h3 class="sh">DESCRIPTION</h3>
 	{#each v.body as p}<p class="ind">{p}</p>{/each}
 
+	{#if hasMore}
+		<button class="more" on:click={() => (open = !open)} aria-expanded={open}>
+			[{open ? '-' : '+'}] {open ? 'collapse' : 'read the full page'}
+			<span class="dim">
+				{[
+					v.story ? v.storyTitle ?? 'HISTORY' : '',
+					v.results || v.extraResults ? 'RESULTS' : '',
+					v.tech.length ? 'IMPLEMENTATION' : '',
+					v.bugs.length ? 'BUGS' : ''
+				]
+					.filter(Boolean)
+					.join('  ')}
+			</span>
+		</button>
+	{/if}
+
+	{#if open}
+		<div class="full">
+			{#if v.story}
+				<h3 class="sh">{v.storyTitle ?? 'HISTORY'}</h3>
+				<ol class="ind list">
+					{#each v.story as s, i}<li><span class="num">{i + 1}.</span><span>{s}</span></li>{/each}
+				</ol>
+			{/if}
+
+			{#if v.results || v.extraResults}
+				<h3 class="sh">RESULTS</h3>
+				{#if v.results}
+					<div class="ind tablewrap">
+						<table>
+							<caption class="dim">{v.results.caption}</caption>
+							<thead>
+								<tr>
+									{#each v.results.cols as c, i}<th class:r={i > 0}>{c}</th>{/each}
+									<th class="barh" aria-hidden="true" />
+								</tr>
+							</thead>
+							<tbody>
+								{#each v.results.rows as row}
+									<tr>
+										{#each row as cell, i}<td class:r={i > 0}>{fmt(cell)}</td>{/each}
+										<td class="bar" aria-hidden="true">{bar(Number(row[v.results.barCol]))}</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+						{#if v.results.note}<p class="note dim">{v.results.note}</p>{/if}
+					</div>
+				{/if}
+				{#if v.extraResults}
+					<ul class="ind list">
+						{#each v.extraResults as r}<li><span class="num">-</span><span>{r}</span></li>{/each}
+					</ul>
+				{/if}
+			{/if}
+
+			{#if v.tech.length}
+				<h3 class="sh">IMPLEMENTATION</h3>
+				{#each v.tech as t}
+					<p class="ind"><b class="term">{t.title}.</b> {t.text}</p>
+				{/each}
+			{/if}
+
+			{#if v.bugs.length}
+				<h3 class="sh">BUGS</h3>
+				{#each v.bugs as b}
+					<p class="ind"><b class="term">{b.title}</b> {b.text}</p>
+				{/each}
+			{/if}
+
+			{#if v.upcoming}
+				<h3 class="sh">IN DEVELOPMENT</h3>
+				<p class="ind"><b class="term">{v.upcoming.title}.</b> {v.upcoming.text}</p>
+			{/if}
+		</div>
+	{/if}
+
 	<h3 class="sh">BUILT WITH</h3>
-	<p class="ind stack">
-		{#each v.stack as s, i}{#if i > 0}<span class="dim">&nbsp;·&nbsp;</span>{/if}<span>{s}</span
-			>{/each}
-	</p>
+	<ul class="ind stack">
+		{#each v.stack as s}<li class="item">{s}</li>{/each}
+	</ul>
 
 	<footer class="foot">
 		<span class="status"><span class="dot" />{v.status}</span>
 		<span class="links">
-			{#if v.url}<a href={v.url} target="_blank" rel="noopener">{host(v.url)} &#8599;</a>{/if}
-			{#if v.repo}<a href={v.repo} target="_blank" rel="noopener">source &#8599;</a>{/if}
-			{#if !v.url && !v.repo}<span class="dim">link soon</span>{/if}
+			<span class="dim">SEE ALSO</span>
+			{#each v.links as l}<a href={l.url} target="_blank" rel="noopener">{l.label} &#8599;</a
+				>{/each}
 		</span>
 	</footer>
 </article>
@@ -59,24 +161,145 @@
 		border-bottom: 1px dashed var(--faint);
 	}
 	.sh {
-		margin: 14px 0 2px;
+		margin: 16px 0 4px;
 		font-size: 13px;
 		font-weight: 500;
 		letter-spacing: 0.06em;
 	}
 	.ind {
-		margin: 0 0 6px;
+		margin: 0 0 8px;
 		padding-left: 4ch;
-		color: var(--fg);
-		opacity: 0.92;
+		max-width: 92ch;
 	}
 	.name {
 		font-size: 30px;
 		font-weight: 400;
 		line-height: 1;
 	}
+	.term {
+		font-weight: 500;
+		color: var(--fg-hot);
+	}
+
+	.stats {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 0;
+		margin: 16px 0 4px 4ch;
+		border: 1px solid var(--faint);
+	}
+	.stats > div {
+		padding: 10px 14px 8px;
+	}
+	.stats > div + div {
+		border-left: 1px solid var(--faint);
+	}
+	.stats dt {
+		font-size: 38px;
+		line-height: 1;
+	}
+	.stats dd {
+		margin: 4px 0 0;
+		font-size: 12px;
+		line-height: 1.3;
+	}
+
+	.more {
+		all: unset;
+		box-sizing: border-box;
+		display: inline-flex;
+		flex-wrap: wrap;
+		gap: 0 2ch;
+		margin: 8px 0 0 4ch;
+		padding: 2px 6px;
+		cursor: pointer;
+		font-size: 13px;
+	}
+	.more:hover,
+	.more:focus-visible {
+		background: var(--fg);
+		color: var(--bg);
+	}
+	.more:hover .dim,
+	.more:focus-visible .dim {
+		color: var(--bg);
+	}
+	.full {
+		animation: scan 0.45s steps(12) both;
+	}
+	@keyframes scan {
+		from {
+			clip-path: inset(0 0 100% 0);
+		}
+		to {
+			clip-path: inset(0 0 0 0);
+		}
+	}
+
+	.list {
+		list-style: none;
+	}
+	.list li {
+		display: grid;
+		grid-template-columns: 3ch 1fr;
+		margin-bottom: 4px;
+	}
+	.num {
+		color: var(--dim);
+	}
+
+	.tablewrap {
+		overflow-x: auto;
+	}
+	table {
+		border-collapse: collapse;
+		font-size: 13px;
+		font-variant-numeric: tabular-nums;
+	}
+	caption {
+		text-align: left;
+		padding-bottom: 4px;
+	}
+	th {
+		font-weight: 400;
+		color: var(--dim);
+		text-align: left;
+		border-bottom: 1px dashed var(--faint);
+	}
+	th,
+	td {
+		padding: 2px 1.6ch 2px 0;
+		white-space: nowrap;
+	}
+	.r {
+		text-align: right;
+	}
+	.bar {
+		padding-left: 1ch;
+		letter-spacing: -0.05em;
+		text-shadow: 0 0 6px var(--glow);
+	}
+	.note {
+		font-size: 12px;
+		margin: 6px 0 10px;
+		white-space: normal;
+	}
+
 	.stack {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 2px 0;
+		list-style: none;
 		font-size: 14px;
+	}
+	.item:not(:first-child)::before {
+		content: '·';
+		margin: 0 1.2ch;
+		color: var(--dim);
+	}
+	.man {
+		min-width: 0;
+		overflow-wrap: break-word;
 	}
 	.foot {
 		display: flex;
@@ -104,6 +327,7 @@
 	}
 	.links {
 		display: flex;
+		flex-wrap: wrap;
 		gap: 18px;
 	}
 	.links a {
@@ -116,12 +340,29 @@
 		color: var(--bg);
 		outline: none;
 	}
+	@media (max-width: 760px) {
+		.stats {
+			grid-template-columns: repeat(2, 1fr);
+			margin-left: 0;
+		}
+		.stats > div:nth-child(3) {
+			border-left: 0;
+		}
+		.stats > div:nth-child(n + 3) {
+			border-top: 1px solid var(--faint);
+		}
+	}
 	@media (max-width: 640px) {
 		.mid {
 			display: none;
 		}
-		.ind {
-			padding-left: 2ch;
+		.ind,
+		.more {
+			padding-left: 0;
+			margin-left: 0;
+		}
+		.stats dt {
+			font-size: 30px;
 		}
 	}
 </style>
