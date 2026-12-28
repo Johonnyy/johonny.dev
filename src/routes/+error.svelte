@@ -1,14 +1,15 @@
 <script lang="ts">
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
 </script>
 
-<svelte:head><title>{$page.status} — johonny.dev</title></svelte:head>
+<svelte:head><title>{page.status} — johonny.dev</title></svelte:head>
 
 <div class="err">
-	<p class="dim">johnny@umd:~$ cd {$page.url.pathname}</p>
-	<p class="big vt glow">{$page.status}</p>
-	<p>bash: cd: {$page.url.pathname}: {$page.error?.message ?? 'No such file or directory'}</p>
-	<p><a href="/">cd ~</a><span class="cursor" /></p>
+	<p class="dim">johnny@umd:~$ cd {page.url.pathname}</p>
+	<p class="big vt glow">{page.status}</p>
+	<p>bash: cd: {page.url.pathname}: {page.error?.message ?? 'No such file or directory'}</p>
+	<p><a href={resolve('/')}>cd ~</a><span class="cursor"></span></p>
 </div>
 
 <style>

@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { onMount, createEventDispatcher } from 'svelte';
-	const dispatch = createEventDispatcher();
+	import { onMount } from 'svelte';
 
-	let lines: string[] = [];
-	let mem = 0;
-	let showMem = false;
+	let { ondone }: { ondone: () => void } = $props();
+
+	let lines: string[] = $state([]);
+	let mem = $state(0);
+	let showMem = $state(false);
 
 	const script: [number, string][] = [
 		[0, 'JP-0713 BIOS v2.0.13  (c) Johnny Patino'],
@@ -24,7 +25,7 @@
 		} catch {
 			/* ignore */
 		}
-		dispatch('done');
+		ondone();
 	}
 
 	onMount(() => {
@@ -64,12 +65,12 @@
 </script>
 
 <div class="boot vt glow" role="status" aria-live="polite">
-	{#each lines.slice(0, 2) as l}<div>{l}</div>{/each}
+	{#each lines.slice(0, 2) as l, i (i)}<div>{l}</div>{/each}
 	{#if showMem}<div>
 			Memory test: {String(mem).padStart(5, ' ')}K {mem >= 65536 ? 'OK' : ''}
 		</div>{/if}
-	{#each lines.slice(2) as l}<div>{l || '\u00a0'}</div>{/each}
-	<span class="cursor" />
+	{#each lines.slice(2) as l, i (i)}<div>{l || '\u00a0'}</div>{/each}
+	<span class="cursor"></span>
 	<p class="hint dim">press any key to skip</p>
 </div>
 

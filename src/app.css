@@ -1,4 +1,39 @@
-@tailwind base;
+/* Small reset (replaces the Tailwind preflight this site used to pull in). */
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+h1,
+h2,
+h3,
+p,
+ol,
+ul,
+dl,
+dd,
+figure,
+pre {
+	margin: 0;
+}
+h1,
+h2,
+h3 {
+	font-size: inherit;
+	font-weight: inherit;
+}
+ol,
+ul {
+	padding: 0;
+}
+button,
+input {
+	font: inherit;
+	color: inherit;
+}
+table {
+	border-collapse: collapse;
+}
 
 :root,
 [data-theme='green'] {

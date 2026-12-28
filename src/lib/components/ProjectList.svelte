@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { projects } from '$lib/data';
-	export let open: string | null = null;
+	import { projects } from '#lib/data.ts';
+
+	let { open = $bindable(null) }: { open?: string | null } = $props();
 
 	const host = (u: string) => u.replace(/^https?:\/\//, '');
 	function toggle(id: string) {
@@ -10,9 +11,9 @@
 
 <div class="ls">
 	<div class="total dim">total {projects.length}</div>
-	{#each projects as p}
-		<div class="row" class:open={open === p.id} id="p-{p.id}">
-			<button class="line" on:click={() => toggle(p.id)} aria-expanded={open === p.id}>
+	{#each projects as p (p.id)}
+		<div class={['row', { open: open === p.id }]} id="p-{p.id}">
+			<button class="line" onclick={() => toggle(p.id)} aria-expanded={open === p.id}>
 				<span class="perm dim">{open === p.id ? 'drwxr-xr-x' : 'drwxr-x---'}</span>
 				<span class="yr dim">{p.year}</span>
 				<span class="lang">{p.lang}</span>
@@ -24,8 +25,12 @@
 					<div class="dim">$ cat {p.name}/README</div>
 					<p>{p.detail}</p>
 					<div class="links">
-						{#if p.url}<a href={p.url} target="_blank" rel="noopener">{host(p.url)} &#8599;</a>{/if}
-						{#if p.repo}<a href={p.repo} target="_blank" rel="noopener">source &#8599;</a>{/if}
+						{#if p.url}<a href={p.url} target="_blank" rel="external noopener">
+								{host(p.url)} &#8599;
+							</a>{/if}
+						{#if p.repo}<a href={p.repo} target="_blank" rel="external noopener">
+								source &#8599;
+							</a>{/if}
 					</div>
 				</div>
 			{/if}

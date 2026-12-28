@@ -1,31 +1,36 @@
 <script lang="ts">
 	// A section header that looks like a shell prompt. The command types itself
 	// out when it scrolls into view, then the section's output scans in.
-	import { onMount } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 
-	export let cmd: string;
-	export let id: string | undefined = undefined;
-	export let path = '~';
+	let {
+		cmd,
+		id = undefined,
+		path = '~',
+		children
+	}: { cmd: string; id?: string; path?: string; children: Snippet } = $props();
 
 	let el: HTMLElement;
-	let typed = cmd;
-	let state: 'static' | 'waiting' | 'typing' | 'done' = 'static';
+	// Server render shows the full command; the client erases it and types it back.
+	// svelte-ignore state_referenced_locally
+	let typed = $state(cmd);
+	let phase: 'static' | 'waiting' | 'typing' | 'done' = $state('static');
 
 	onMount(() => {
 		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-		state = 'waiting';
+		phase = 'waiting';
 		typed = '';
 		const io = new IntersectionObserver(
 			(entries) => {
 				if (!entries[0].isIntersecting) return;
 				io.disconnect();
-				state = 'typing';
+				phase = 'typing';
 				let i = 0;
 				const tick = () => {
 					i++;
 					typed = cmd.slice(0, i);
 					if (i < cmd.length) setTimeout(tick, 22 + Math.random() * 45);
-					else setTimeout(() => (state = 'done'), 160);
+					else setTimeout(() => (phase = 'done'), 160);
 				};
 				setTimeout(tick, 120);
 			},
@@ -38,18 +43,17 @@
 
 <section {id} bind:this={el} class="block">
 	<h2 class="prompt">
-		<span class="who">johnny@umd</span><span class="dim">:</span><span class="path">{path}</span
-		><span class="dim">$</span>
-		<span class="cmd glow">{typed}</span>{#if state === 'waiting' || state === 'typing'}<span
+		<span class="who">johnny@umd</span><span class="dim">:</span><span class="path">
+			{path}
+		</span><span class="dim">$</span>
+		<span class="cmd glow">{typed}</span>{#if phase === 'waiting' || phase === 'typing'}<span
 				class="cursor"
-			/>{/if}
+			></span>{/if}
 	</h2>
 	<div
-		class="out"
-		class:hidden={state === 'waiting' || state === 'typing'}
-		class:scan={state === 'done'}
+		class={['out', { hidden: phase === 'waiting' || phase === 'typing', scan: phase === 'done' }]}
 	>
-		<slot />
+		{@render children()}
 	</div>
 </section>
 
