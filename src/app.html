@@ -1,29 +1,32 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="green">
 	<head>
 		<meta charset="utf-8" />
 		<link rel="icon" href="%sveltekit.assets%/favicon.png" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="theme-color" content="#030a05" />
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<link
-			href="https://fonts.googleapis.com/css2?family=Kay+Pho+Du&display=swap"
+			href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&display=swap"
 			rel="stylesheet"
 		/>
+		<script>
+			// Set the phosphor before first paint so there is no flash of the wrong color.
+			try {
+				var t = localStorage.getItem('phosphor');
+				if (t === 'amber' || t === 'green') document.documentElement.dataset.theme = t;
+				// First visit this session: hide the page until the boot sequence takes over.
+				if (
+					!sessionStorage.getItem('booted') &&
+					!matchMedia('(prefers-reduced-motion: reduce)').matches
+				)
+					document.documentElement.classList.add('booting');
+			} catch (e) {}
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">
 		<div style="display: contents">%sveltekit.body%</div>
 	</body>
 </html>
-
-<style>
-	body {
-		overflow-y: scroll;
-		scrollbar-width: none;
-	}
-
-	body::-webkit-scrollbar {
-		display: none;
-	}
-</style>

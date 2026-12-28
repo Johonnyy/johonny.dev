@@ -1,3 +1,103 @@
 @tailwind base;
-@tailwind components;
-@tailwind utilities;
+
+:root,
+[data-theme='green'] {
+	--fg: #6dff93;
+	--fg-hot: #c8ffd6;
+	--dim: #2fa85a;
+	--faint: #134a28;
+	--ghost: #0a2414;
+	--bg: #020904;
+	--glow: rgba(80, 255, 130, 0.55);
+	--glow-soft: rgba(80, 255, 130, 0.18);
+}
+
+[data-theme='amber'] {
+	--fg: #ffb22e;
+	--fg-hot: #ffe2a8;
+	--dim: #b87708;
+	--faint: #4d3104;
+	--ghost: #1f1402;
+	--bg: #0a0601;
+	--glow: rgba(255, 170, 40, 0.55);
+	--glow-soft: rgba(255, 170, 40, 0.16);
+}
+
+html {
+	background: #141311;
+	color-scheme: dark;
+}
+
+body {
+	margin: 0;
+	font-family: 'IBM Plex Mono', ui-monospace, monospace;
+	font-size: 15px;
+	line-height: 1.6;
+	color: var(--fg);
+	-webkit-font-smoothing: antialiased;
+}
+
+::selection {
+	background: var(--fg);
+	color: var(--bg);
+	text-shadow: none;
+}
+
+a {
+	color: inherit;
+}
+
+.vt {
+	font-family: 'VT323', ui-monospace, monospace;
+	letter-spacing: 0.02em;
+}
+
+.glow {
+	text-shadow:
+		0 0 1px var(--fg-hot),
+		0 0 6px var(--glow),
+		0 0 18px var(--glow-soft);
+}
+
+.dim {
+	color: var(--dim);
+}
+
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+
+@keyframes blink {
+	50% {
+		opacity: 0;
+	}
+}
+
+.cursor {
+	display: inline-block;
+	width: 0.6em;
+	height: 1.05em;
+	vertical-align: -0.15em;
+	background: var(--fg);
+	box-shadow: 0 0 8px var(--glow);
+	animation: blink 1.05s steps(1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.001ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.001ms !important;
+	}
+}
+
+html.booting .page {
+	visibility: hidden;
+}
